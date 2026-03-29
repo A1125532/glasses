@@ -1,0 +1,28 @@
+Pi Kotlin 後端（Ktor）
+====================
+
+需求：JDK 17、可連網（下載 Gradle 依賴）。
+
+1. 設定環境變數（與 Python 版相同）：
+   OPENAI_API_KEY
+   GOOGLE_MAPS_API_KEY
+
+2. 在「專案根目錄的上一層」或設定 STATIC_DIR，讓程式找得到 ../static/index.html
+   （從 kotlin-server 目錄執行時，會自動往上一層找 Pi/static）。
+
+3. 建置與執行（需已安裝 Gradle，或由 Android Studio / IntelliJ 開啟本目錄後執行 Application）：
+
+   gradle run
+
+   或：
+
+   gradle build
+   java -cp "build/libs/..." ...（請用 IDE 產生完整 classpath 較簡單）
+
+4. 若本機沒有 gradle，可下載 Gradle 後在 kotlin-server 內執行：
+   gradle wrapper
+   之後用 gradlew.bat run
+
+5. /transcribe 改為呼叫 OpenAI Whisper API（非本機 Whisper），須有效的 OPENAI_API_KEY。
+
+6. 埠號：預設 8000；雲端可用環境變數 PORT。

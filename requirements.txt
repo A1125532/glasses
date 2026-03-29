@@ -1,0 +1,10 @@
+numpy>=1.24.0
+openai-whisper>=20250625
+openai>=2.8.0
+requests>=2.32.0
+geocoder>=1.38.0
+fastapi>=0.115.0
+python-multipart>=0.0.9
+uvicorn[standard]>=0.30.0
+pydantic>=2.9.0
+

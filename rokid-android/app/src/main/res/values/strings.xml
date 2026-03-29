@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Pi 語音導航 (Rokid)</string>
+    <string name="hint_base_url">後端根網址（例：https://xxx.up.railway.app）</string>
+    <string name="start_flow">開始語音流程（測試）</string>
+</resources>

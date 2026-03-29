@@ -1,0 +1,10 @@
+# 雲端部署用（不含本機麥克風 sounddevice、不含 Whisper，節省記憶體）
+# 語音錄音辨識 /transcribe 在雲端預設停用，請用網頁文字輸入
+numpy>=1.24.0
+openai>=2.8.0
+requests>=2.32.0
+geocoder>=1.38.0
+fastapi>=0.115.0
+python-multipart>=0.0.9
+uvicorn[standard]>=0.30.0
+pydantic>=2.9.0
