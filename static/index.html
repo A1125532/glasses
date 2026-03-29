@@ -236,6 +236,7 @@
     <div class="verify-text reply" id="verifyReplyText"></div>
     <div class="verify-actions">
       <button type="button" class="primary" id="loadFixBtn">辨識有誤 → 載入到下方修改</button>
+      <button type="button" id="speakAgainBtn" title="手機若沒聲音，請先點這裡">🔊 朗讀上一則回覆</button>
       <button type="button" id="reloadVerifyBtn">從伺服器重新載入</button>
       <button type="button" id="clearVerifyBtn">僅清除核對顯示</button>
     </div>
@@ -252,6 +253,7 @@
   </details>
 
   <p class="hint" id="hint">眼鏡已連線時，通常不必開啟上方「備用錄音」。需要時用下方文字修正並送出即可。</p>
+  <p class="hint" style="font-size:0.85rem;opacity:0.9;margin-top:-8px;">手機若沒朗讀：請先點一下畫面或按「🔊 朗讀上一則回覆」；並確認媒體音量與靜音模式。</p>
   <label class="auto-nav-label" style="display:block;text-align:center;font-size:0.9rem;margin:8px 0;opacity:0.95;">
     <input type="checkbox" id="autoNavCheck" checked /> 自動播報路線（約每 12 秒依 GPS 更新，偏離會提醒）
   </label>
@@ -288,6 +290,20 @@
       var pauseAutoNav = false;
       var autoNavCheck = null;
       var lastRenderedServerTs = 0;
+      var lastAssistantReply = "";
+
+      (function initSpeechUnlock() {
+        function unlock() {
+          try {
+            if (window.speechSynthesis) {
+              window.speechSynthesis.resume();
+              window.speechSynthesis.getVoices();
+            }
+          } catch (e) {}
+        }
+        document.addEventListener("touchstart", unlock, { passive: true, once: true });
+        document.addEventListener("click", unlock, { once: true });
+      })();
 
       function updateVerifyCard(userText, reply, intent, ts) {
         var uEl = document.getElementById("verifyUserText");
@@ -312,6 +328,7 @@
         if (!d || typeof d.ts !== "number") return;
         if (d.ts <= lastRenderedServerTs) return;
         lastRenderedServerTs = d.ts;
+        if (d.reply) lastAssistantReply = d.reply;
         updateVerifyCard(d.user_text, d.reply, d.intent, d.ts);
       }
 
@@ -321,6 +338,7 @@
           .then(function (d) {
             if (!d || typeof d.ts !== "number") return;
             lastRenderedServerTs = d.ts;
+            if (d.reply) lastAssistantReply = d.reply;
             updateVerifyCard(d.user_text, d.reply, d.intent, d.ts);
           })
           .catch(function () {});
@@ -361,6 +379,16 @@
         document.getElementById("verifyMeta").textContent =
           "已清除畫面顯示（後端紀錄未刪除）。眼鏡或您下次送出後會再更新，或按「從伺服器重新載入」。";
       });
+      document.getElementById("speakAgainBtn").addEventListener("click", function () {
+        if (!lastAssistantReply) {
+          setHint("尚無回覆可朗讀，請先送出一句話。");
+          return;
+        }
+        try {
+          window.speechSynthesis.resume();
+        } catch (e) {}
+        speakMainReply(lastAssistantReply);
+      });
 
       function log(cls, text) {
         const line = document.createElement("div");
@@ -383,11 +411,15 @@
           if (onEnd) onEnd();
           return;
         }
+        try {
+          window.speechSynthesis.getVoices();
+        } catch (e) {}
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = "zh-TW";
         u.rate = 0.95;
         if (onEnd) u.onend = function () { setTimeout(onEnd, 300); };
+        u.onerror = function () { if (onEnd) onEnd(); };
         window.speechSynthesis.speak(u);
       }
 
@@ -585,13 +617,14 @@
           .then(function (data) {
             setHint("回覆中…");
             setStatus("");
+            var t = payload.text || "";
             const reply = (data && data.reply) ? data.reply : "無法取得回覆，請再試一次。";
+            lastAssistantReply = reply;
             log("reply", "回覆：" + reply);
             updateVerifyCard(t, reply, data && data.intent ? data.intent : "", 0);
             syncLastTurnFromServer();
 
             if (data && data.origin_used) lastOriginUsed = data.origin_used;
-            var t = payload.text || "";
             var lower = t.replace(/[！。\s]/g, "");
             if (/結束|再見|掰掰|结束|再见/.test(lower)) {
               stopAutoNavLoop();
